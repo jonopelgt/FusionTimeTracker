@@ -356,7 +356,7 @@ def show_summary():
     lines.append("")
     lines.append(f"Local cache : {DATA_FILE}")
 
-    ui.messageBox('\n'.join(lines), "Fusion Time Tracker")
+    ui.messageBox('\n'.join(lines), f"Fusion Time Tracker ({VERSION})")
 
     if ui.messageBox("Export all local cache data to CSV?", "Export",
                      adsk.core.MessageBoxButtonTypes.YesNoButtonType) == adsk.core.DialogResults.DialogYes:
