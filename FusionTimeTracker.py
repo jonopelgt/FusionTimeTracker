@@ -11,12 +11,11 @@ import os
 import time
 from datetime import datetime, timedelta
 
-# Constants
+VERSION = "1.3.0"
 GROUP_NAME = "FusionTimeTracker"
 ATTR_NAME = "timeData"
 IDLE_THRESHOLD_SECONDS = 60
 DATA_FILE = os.path.join(os.path.expanduser("~"), ".fusion_timetracker.json")
-VERSION = "1.2.1"
 
 app = None
 ui = None
@@ -51,73 +50,56 @@ def run(context):
         ui.workspaceActivated.add(on_workspace)
         handlers.append(on_workspace)
 
-        # UI button — place on UTILITIES tab, ADD-INS panel
+        # UI button with stopwatch icon on ADD-INS panel
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        icon_path = os.path.join(script_dir, 'resources')
+
+        cmd_def = ui.commandDefinitions.itemById('TimeTrackerCmd')
+        if not cmd_def:
+            cmd_def = ui.commandDefinitions.addButtonDefinition(
+                'TimeTrackerCmd',
+                'Time Tracker',
+                'View time spent on the current document',
+                icon_path
+            )
+        on_cmd_created = CommandCreatedHandler()
+        cmd_def.commandCreated.add(on_cmd_created)
+        handlers.append(on_cmd_created)
+
+        # Place on UTILITIES tab → ADD-INS panel
         try:
-            cmd_def = ui.commandDefinitions.itemById('TimeTrackerCmd')
-            if not cmd_def:
-                cmd_def = ui.commandDefinitions.addButtonDefinition(
-                    'TimeTrackerCmd',
-                    'Time Tracker',
-                    'View time spent (synced via document)',
-                    ''
-                )
-            if cmd_def:
-                on_cmd_created = CommandCreatedHandler()
-                cmd_def.commandCreated.add(on_cmd_created)
-                handlers.append(on_cmd_created)
-
-                design_ws = ui.workspaces.itemById('FusionSolidEnvironment')
-                if design_ws:
-                    # Explicitly look for the UTILITIES tab
-                    utilities_tab = None
-                    for i in range(design_ws.toolbarTabs.count):
-                        tab = design_ws.toolbarTabs.item(i)
-                        if tab and 'UTILITIES' in (tab.name or '').upper():
-                            utilities_tab = tab
+            design_ws = ui.workspaces.itemById('FusionSolidEnvironment')
+            if design_ws:
+                utilities_tab = None
+                for i in range(design_ws.toolbarTabs.count):
+                    tab = design_ws.toolbarTabs.item(i)
+                    if tab and 'UTILITIES' in (tab.name or '').upper():
+                        utilities_tab = tab
+                        break
+                if utilities_tab:
+                    panel = None
+                    for i in range(utilities_tab.toolbarPanels.count):
+                        p = utilities_tab.toolbarPanels.item(i)
+                        if p and 'ADD-INS' in (p.name or '').upper():
+                            panel = p
                             break
-
-                    if utilities_tab:
-                        # Look for the ADD-INS panel on that tab
-                        addins_panel = None
-                        for i in range(utilities_tab.toolbarPanels.count):
-                            p = utilities_tab.toolbarPanels.item(i)
-                            if p and 'ADD-INS' in (p.name or '').upper():
-                                addins_panel = p
-                                break
-                        # Fallback: any panel containing ADD or SCRIPT
-                        if not addins_panel:
-                            for i in range(utilities_tab.toolbarPanels.count):
-                                p = utilities_tab.toolbarPanels.item(i)
-                                if p and ('ADD' in (p.name or '').upper() or 'SCRIPT' in (p.name or '').upper()):
-                                    addins_panel = p
-                                    break
-                        if not addins_panel:
-                            addins_panel = utilities_tab.toolbarPanels.add('TimeTrackerPanel', 'Time Tracker')
-
-                        if addins_panel:
-                            existing = addins_panel.controls.itemById('TimeTrackerCmd')
-                            if not existing:
-                                control = addins_panel.controls.addCommand(cmd_def)
-                                if control:
-                                    try:
-                                        control.isPromoted = True
-                                        control.isPromotedByDefault = True
-                                    except:
-                                        pass
-                    else:
-                        # Fallback to classic panel
-                        panel = design_ws.toolbarPanels.itemById('SolidScriptsAddinsPanel')
-                        if panel:
-                            existing = panel.controls.itemById('TimeTrackerCmd')
-                            if not existing:
-                                panel.controls.addCommand(cmd_def)
+                    if panel:
+                        existing = panel.controls.itemById('TimeTrackerCmd')
+                        if not existing:
+                            ctrl = panel.controls.addCommand(cmd_def)
+                            if ctrl:
+                                try:
+                                    ctrl.isPromoted = True
+                                    ctrl.isPromotedByDefault = True
+                                except:
+                                    pass
         except:
             pass
 
         if app.activeDocument:
             start_session(app.activeDocument)
 
-        # Silent startup — no message box when auto-started
+        # Silent startup — no popup
 
     except:
         if ui:
@@ -333,9 +315,7 @@ def format_time(seconds):
     return str(timedelta(seconds=int(seconds)))
 
 def show_summary():
-    lines = []
-    lines.append("FUSION TIME TRACKER")
-    lines.append("====================")
+    lines = ["=== Fusion Time Tracker (Multi-workstation) ===\n"]
     doc = app.activeDocument
     if doc:
         key = get_stable_doc_key(doc)
@@ -343,39 +323,20 @@ def show_summary():
         cache_data = load_local_cache(key)
         data = merge_data(doc_data, cache_data)
 
-        lines.append("")
-        lines.append(f"Document : {doc.name}")
-        lines.append(f"Key      : {key}")
-        lines.append("")
-        lines.append("DESIGN")
-        lines.append(f"  Active   {format_time(data.get('design_active', 0))}")
-        lines.append(f"  Idle     {format_time(data.get('design_idle', 0))}")
-        lines.append("")
-        lines.append("MANUFACTURE")
-        lines.append(f"  Active   {format_time(data.get('manufacture_active', 0))}")
-        lines.append(f"  Idle     {format_time(data.get('manufacture_idle', 0))}")
-        lines.append("")
-        lines.append(f"Sessions     : {data.get('total_sessions', 0)}")
-        last = data.get('last_updated', 'never')
-        if last != 'never':
-            try:
-                last = datetime.fromisoformat(last).strftime("%Y-%m-%d %H:%M")
-            except:
-                pass
-        lines.append(f"Last updated : {last}")
-        lines.append("")
+        lines.append(f"Document: {doc.name}")
+        lines.append(f"Key: {key}")
+        lines.append(f"  Design Active:     {format_time(data.get('design_active', 0))}")
+        lines.append(f"  Design Idle:       {format_time(data.get('design_idle', 0))}")
+        lines.append(f"  Manufacture Active:{format_time(data.get('manufacture_active', 0))}")
+        lines.append(f"  Manufacture Idle:  {format_time(data.get('manufacture_idle', 0))}")
+        lines.append(f"  Sessions: {data.get('total_sessions', 0)}")
+        lines.append(f"  Last updated: {data.get('last_updated', 'never')}\n")
 
-        source = "document (cloud-synced)" if doc_data else "local cache only"
-        lines.append(f"Data source  : {source}")
-        lines.append("")
-        lines.append("Time is stored in the document and syncs when the file is saved and opened on another workstation.")
-    else:
-        lines.append("")
-        lines.append("No document is currently open.")
+        source = "document attributes" if doc_data else "local cache only"
+        lines.append(f"(Data source: {source})")
+        lines.append("Time is stored in the document and will sync when the file is saved/opened elsewhere.\n")
 
-    lines.append("")
-    lines.append(f"Local cache : {DATA_FILE}")
-
+    lines.append("Local cache file: " + DATA_FILE)
     ui.messageBox('\n'.join(lines), f"Fusion Time Tracker ({VERSION})")
 
     if ui.messageBox("Export all local cache data to CSV?", "Export",
