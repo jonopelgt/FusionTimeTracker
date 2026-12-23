@@ -1,0 +1,11 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "addin",
+  "author": "Grok Prototype",
+  "description": {
+    "": "Basic automatic time tracker inspired by CADSight (Design/Manufacture + idle)"
+  },
+  "supportedOS": "windows|mac",
+  "editEnabled": true,
+  "version": "0.1.0"
+}
