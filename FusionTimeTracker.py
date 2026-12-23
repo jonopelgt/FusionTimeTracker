@@ -11,7 +11,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 GROUP_NAME = "FusionTimeTracker"
 ATTR_NAME = "timeData"
 IDLE_THRESHOLD_SECONDS = 60
@@ -27,10 +27,11 @@ last_activity = None
 workspace_type = "Design"
 
 def run(context):
-    global app, ui
+    global app, ui, handlers
     try:
         app = adsk.core.Application.get()
         ui = app.userInterface
+        handlers = []  # clear any previous handlers
 
         # Document events
         on_doc_activated = DocumentActivatedHandler()
@@ -50,23 +51,26 @@ def run(context):
         ui.workspaceActivated.add(on_workspace)
         handlers.append(on_workspace)
 
-        # UI button with stopwatch icon on ADD-INS panel
+        # UI button with stopwatch icon on ADD-INS panel — always recreate cleanly
         script_dir = os.path.dirname(os.path.abspath(__file__))
         icon_path = os.path.join(script_dir, 'resources')
 
-        cmd_def = ui.commandDefinitions.itemById('TimeTrackerCmd')
-        if not cmd_def:
-            cmd_def = ui.commandDefinitions.addButtonDefinition(
-                'TimeTrackerCmd',
-                'Time Tracker',
-                'View time spent on the current document',
-                icon_path
-            )
+        # Delete any leftover command definition
+        old_cmd = ui.commandDefinitions.itemById('TimeTrackerCmd')
+        if old_cmd:
+            old_cmd.deleteMe()
+
+        cmd_def = ui.commandDefinitions.addButtonDefinition(
+            'TimeTrackerCmd',
+            'Time Tracker',
+            'View time spent on the current document',
+            icon_path
+        )
         on_cmd_created = CommandCreatedHandler()
         cmd_def.commandCreated.add(on_cmd_created)
         handlers.append(on_cmd_created)
 
-        # Place on UTILITIES tab → ADD-INS panel
+        # Place on UTILITIES tab → ADD-INS panel — remove old control first
         try:
             design_ws = ui.workspaces.itemById('FusionSolidEnvironment')
             if design_ws:
@@ -84,15 +88,17 @@ def run(context):
                             panel = p
                             break
                     if panel:
+                        # Remove any existing control so we get a fresh binding
                         existing = panel.controls.itemById('TimeTrackerCmd')
-                        if not existing:
-                            ctrl = panel.controls.addCommand(cmd_def)
-                            if ctrl:
-                                try:
-                                    ctrl.isPromoted = True
-                                    ctrl.isPromotedByDefault = True
-                                except:
-                                    pass
+                        if existing:
+                            existing.deleteMe()
+                        ctrl = panel.controls.addCommand(cmd_def)
+                        if ctrl:
+                            try:
+                                ctrl.isPromoted = True
+                                ctrl.isPromotedByDefault = True
+                            except:
+                                pass
         except:
             pass
 
@@ -106,11 +112,33 @@ def run(context):
             ui.messageBox('Failed:\n{}'.format(traceback.format_exc()))
 
 def stop(context):
+    global handlers
     try:
         if current_doc and session_start:
             end_session()
     except:
         pass
+    try:
+        # Remove toolbar control
+        design_ws = ui.workspaces.itemById('FusionSolidEnvironment')
+        if design_ws:
+            for i in range(design_ws.toolbarTabs.count):
+                tab = design_ws.toolbarTabs.item(i)
+                if tab and 'UTILITIES' in (tab.name or '').upper():
+                    for j in range(tab.toolbarPanels.count):
+                        p = tab.toolbarPanels.item(j)
+                        if p:
+                            ctrl = p.controls.itemById('TimeTrackerCmd')
+                            if ctrl:
+                                ctrl.deleteMe()
+                    break
+        # Remove command definition
+        cmd_def = ui.commandDefinitions.itemById('TimeTrackerCmd')
+        if cmd_def:
+            cmd_def.deleteMe()
+    except:
+        pass
+    handlers = []
 
 def get_stable_doc_key(doc):
     """Return a key that is stable across machines when possible."""
