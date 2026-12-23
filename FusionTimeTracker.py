@@ -11,7 +11,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
-VERSION = "1.3.4"
+VERSION = "1.3.5"
 GROUP_NAME = "FusionTimeTracker"
 ATTR_NAME = "timeData"
 IDLE_THRESHOLD_SECONDS = 60
@@ -389,32 +389,41 @@ def format_time(seconds):
     return str(timedelta(seconds=int(seconds)))
 
 def summarize_folder():
-    """Let the user pick a folder and summarize time for all tracked documents whose names appear in that folder (recursive)."""
+    """Let the user pick a cloud folder (Data Panel) and summarize time for all tracked documents in that folder and subfolders."""
     try:
-        # Folder dialog
-        folder_dlg = ui.createFolderDialog()
-        folder_dlg.title = "Select folder to summarize"
-        folder_dlg.initialDirectory = os.path.expanduser("~")
+        # Cloud folder dialog
+        folder_dlg = ui.createCloudFolderDialog()
+        folder_dlg.title = "Select cloud folder to summarize"
         dlg_result = folder_dlg.showDialog()
         if dlg_result != adsk.core.DialogResults.DialogOK:
             return "Folder summary cancelled."
 
-        folder = folder_dlg.folder
-        if not folder or not os.path.isdir(folder):
-            return "Invalid folder."
+        root_folder = folder_dlg.dataFolder
+        if not root_folder:
+            return "No cloud folder selected."
 
-        # Collect all .f3d (and .f3z) base names in the folder tree
+        # Collect all DataFile IDs and names under this folder (recursive)
+        file_ids = set()
         file_names = set()
-        for root, dirs, files in os.walk(folder):
-            for f in files:
-                lower = f.lower()
-                if lower.endswith('.f3d') or lower.endswith('.f3z'):
-                    file_names.add(os.path.splitext(f)[0])
+        def collect(folder):
+            try:
+                for df in folder.dataFiles:
+                    if df and df.id:
+                        file_ids.add(df.id)
+                        file_names.add(df.name or "")
+            except:
+                pass
+            try:
+                for sub in folder.dataFolders:
+                    collect(sub)
+            except:
+                pass
+        collect(root_folder)
 
-        if not file_names:
-            return f"No .f3d/.f3z files found in:\n{folder}"
+        if not file_ids and not file_names:
+            return f"No files found in cloud folder:\n{root_folder.name}"
 
-        # Load local cache and match by name portion of the key
+        # Load local cache and match by DataFile ID (preferred) or name
         if not os.path.exists(DATA_FILE):
             return "No local time cache found yet."
 
@@ -429,11 +438,19 @@ def summarize_folder():
         total_sessions = 0
 
         for key, data in all_data.items():
-            # Key is usually "df:id" or "name:filename" or "cid:id"
-            name_part = key.split(':', 1)[-1] if ':' in key else key
-            # Also try matching against just the filename portion
-            if name_part in file_names or any(name_part.startswith(n) or n.startswith(name_part) for n in file_names):
-                matched.append((name_part, data))
+            matched_name = None
+            # Prefer matching on "df:<dataFile.id>"
+            if key.startswith("df:"):
+                df_id = key[3:]
+                if df_id in file_ids:
+                    matched_name = data.get("name") or df_id
+            # Fallback: match on name portion of key
+            if not matched_name:
+                name_part = key.split(':', 1)[-1] if ':' in key else key
+                if name_part in file_names:
+                    matched_name = name_part
+            if matched_name:
+                matched.append((matched_name, data))
                 total_design_active += data.get('design_active', 0)
                 total_design_idle += data.get('design_idle', 0)
                 total_manu_active += data.get('manufacture_active', 0)
@@ -441,9 +458,10 @@ def summarize_folder():
                 total_sessions += data.get('total_sessions', 0)
 
         if not matched:
-            return f"No tracked documents matched files in:\n{folder}\n\n({len(file_names)} Fusion files found, but none are in the local time cache.)"
+            return (f"No tracked documents matched files in cloud folder:\n{root_folder.name}\n\n"
+                    f"({len(file_ids)} cloud files found, but none are in the local time cache.)")
 
-        lines = [f"Folder summary: {folder}",
+        lines = [f"Cloud folder summary: {root_folder.name}",
                  f"Matched documents: {len(matched)}",
                  "",
                  f"Total Design Active:     {format_time(total_design_active)}",
@@ -453,7 +471,7 @@ def summarize_folder():
                  f"Total Sessions: {total_sessions}",
                  "",
                  "Documents:"]
-        for name, d in sorted(matched, key=lambda x: x[0].lower()):
+        for name, d in sorted(matched, key=lambda x: str(x[0]).lower()):
             lines.append(f"  {name}  —  Design {format_time(d.get('design_active',0))} / Mfg {format_time(d.get('manufacture_active',0))}")
 
         return '\n'.join(lines)
