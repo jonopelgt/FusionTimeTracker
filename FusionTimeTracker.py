@@ -442,17 +442,19 @@ def summarize_folder(status_box=None):
         total_manu_active = 0
         total_manu_idle = 0
         total_sessions = 0
-        errors = 0
+        errors = []
+        original_active = app.activeDocument
 
         for idx, df in enumerate(data_files, start=1):
             name = df.name or "(unnamed)"
-            set_status(f"[{idx}/{total}] Opening {name}...")
+            df_id = getattr(df, 'id', '?')
+            set_status(f"[{idx}/{total}] Opening {name} in background...")
             doc = None
             try:
-                # Open the document
-                doc = app.documents.open(df)
+                # Open invisibly so it does not switch the UI
+                doc = app.documents.open(df, False)
                 if not doc:
-                    errors += 1
+                    errors.append(f"{name} (id={df_id}): open returned None")
                     continue
                 # Read Time Tracker attributes
                 data = load_from_document(doc)
@@ -463,24 +465,24 @@ def summarize_folder(status_box=None):
                     total_manu_active += data.get('manufacture_active', 0)
                     total_manu_idle += data.get('manufacture_idle', 0)
                     total_sessions += data.get('total_sessions', 0)
-            except:
-                errors += 1
+            except Exception as e:
+                err_detail = traceback.format_exc()
+                errors.append(f"{name} (id={df_id}): {type(e).__name__}: {str(e)}\n{err_detail}")
             finally:
-                # Close the document if we opened it and it's not the originally active one
+                # Close the document if we opened it and it is not the original active one
                 try:
-                    if doc and doc != app.activeDocument:
+                    if doc and doc != original_active:
                         doc.close(False)  # False = don't save
-                except:
-                    pass
+                except Exception as close_err:
+                    errors.append(f"{name} (id={df_id}): close failed: {str(close_err)}")
 
-        if not matched:
-            return (f"No Time Tracker metadata found in {total} files in '{root_folder.name}'.\n"
-                    f"Errors while opening: {errors}")
+        if not matched and not errors:
+            return (f"No Time Tracker metadata found in {total} files in '{root_folder.name}'.")
 
         lines = [f"Cloud folder summary: {root_folder.name}",
                  f"Files scanned: {total}",
                  f"Documents with time data: {len(matched)}",
-                 f"Open errors: {errors}",
+                 f"Errors: {len(errors)}",
                  "",
                  f"Total Design Active:     {format_time(total_design_active)}",
                  f"Total Design Idle:       {format_time(total_design_idle)}",
@@ -491,6 +493,12 @@ def summarize_folder(status_box=None):
                  "Documents:"]
         for name, d in sorted(matched, key=lambda x: str(x[0]).lower()):
             lines.append(f"  {name}  —  Design {format_time(d.get('design_active',0))} / Mfg {format_time(d.get('manufacture_active',0))}")
+
+        if errors:
+            lines.append("")
+            lines.append("Errors:")
+            for err in errors:
+                lines.append(f"  {err}")
 
         return '\n'.join(lines)
     except Exception as e:
