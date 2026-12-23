@@ -11,7 +11,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
-VERSION = "1.3.1"
+VERSION = "1.3.2"
 GROUP_NAME = "FusionTimeTracker"
 ATTR_NAME = "timeData"
 IDLE_THRESHOLD_SECONDS = 60
@@ -325,16 +325,54 @@ class CommandCreatedHandler(adsk.core.CommandCreatedEventHandler):
         try:
             cmd = args.command
             cmd.isOKButtonVisible = False
-            on_execute = CommandExecuteHandler()
-            cmd.execute.add(on_execute)
-            handlers.append(on_execute)
-        except:
-            pass
+            inputs = cmd.commandInputs
 
-class CommandExecuteHandler(adsk.core.CommandEventHandler):
+            # Build summary text
+            lines = [f"Fusion Time Tracker ({VERSION})"]
+            doc = app.activeDocument
+            if doc:
+                key = get_stable_doc_key(doc)
+                doc_data = load_from_document(doc)
+                cache_data = load_local_cache(key)
+                data = merge_data(doc_data, cache_data)
+
+                lines.append(f"Document: {doc.name}")
+                lines.append(f"Key: {key}")
+                lines.append(f"  Design Active:     {format_time(data.get('design_active', 0))}")
+                lines.append(f"  Design Idle:       {format_time(data.get('design_idle', 0))}")
+                lines.append(f"  Manufacture Active:{format_time(data.get('manufacture_active', 0))}")
+                lines.append(f"  Manufacture Idle:  {format_time(data.get('manufacture_idle', 0))}")
+                lines.append(f"  Sessions: {data.get('total_sessions', 0)}")
+                lines.append(f"  Last updated: {data.get('last_updated', 'never')}")
+                source = "document attributes" if doc_data else "local cache only"
+                lines.append(f"(Data source: {source})")
+            else:
+                lines.append("No active document.")
+            lines.append("Local cache: " + DATA_FILE)
+
+            inputs.addTextBoxCommandInput('summary', '', '\n'.join(lines), 12, True)
+            inputs.addBoolValueInput('exportBtn', 'Export CSV', False, '', False)
+            inputs.addTextBoxCommandInput('statusBox', 'Status', '', 2, True)
+
+            on_input = TimeTrackerInputHandler()
+            cmd.inputChanged.add(on_input)
+            handlers.append(on_input)
+
+        except:
+            if ui:
+                ui.messageBox(traceback.format_exc())
+
+class TimeTrackerInputHandler(adsk.core.InputChangedEventHandler):
     def notify(self, args):
         try:
-            show_summary()
+            changed = args.input
+            inputs = args.inputs
+            if changed.id == 'exportBtn' and changed.value:
+                status = inputs.itemById('statusBox')
+                result = export_csv()
+                if status:
+                    status.text = result
+                changed.value = False
         except:
             if ui:
                 ui.messageBox(traceback.format_exc())
@@ -342,40 +380,11 @@ class CommandExecuteHandler(adsk.core.CommandEventHandler):
 def format_time(seconds):
     return str(timedelta(seconds=int(seconds)))
 
-def show_summary():
-    lines = ["=== Fusion Time Tracker (Multi-workstation) ===\n"]
-    doc = app.activeDocument
-    if doc:
-        key = get_stable_doc_key(doc)
-        doc_data = load_from_document(doc)
-        cache_data = load_local_cache(key)
-        data = merge_data(doc_data, cache_data)
-
-        lines.append(f"Document: {doc.name}")
-        lines.append(f"Key: {key}")
-        lines.append(f"  Design Active:     {format_time(data.get('design_active', 0))}")
-        lines.append(f"  Design Idle:       {format_time(data.get('design_idle', 0))}")
-        lines.append(f"  Manufacture Active:{format_time(data.get('manufacture_active', 0))}")
-        lines.append(f"  Manufacture Idle:  {format_time(data.get('manufacture_idle', 0))}")
-        lines.append(f"  Sessions: {data.get('total_sessions', 0)}")
-        lines.append(f"  Last updated: {data.get('last_updated', 'never')}\n")
-
-        source = "document attributes" if doc_data else "local cache only"
-        lines.append(f"(Data source: {source})")
-        lines.append("Time is stored in the document and will sync when the file is saved/opened elsewhere.\n")
-
-    lines.append("Local cache file: " + DATA_FILE)
-    ui.messageBox('\n'.join(lines), f"Fusion Time Tracker ({VERSION})")
-
-    if ui.messageBox("Export all local cache data to CSV?", "Export",
-                     adsk.core.MessageBoxButtonTypes.YesNoButtonType) == adsk.core.DialogResults.DialogYes:
-        export_csv()
-
 def export_csv():
+    """Export local cache to CSV and return a status message."""
     try:
         if not os.path.exists(DATA_FILE):
-            ui.messageBox("No local cache data to export yet.")
-            return
+            return "No local cache data to export yet."
         with open(DATA_FILE, 'r') as f:
             all_data = json.load(f)
         csv_path = os.path.join(os.path.expanduser("~"), "FusionTimeTracker_export.csv")
@@ -385,6 +394,6 @@ def export_csv():
                 f.write(f'"{k}",{d.get("design_active",0)},{d.get("design_idle",0)},'
                         f'{d.get("manufacture_active",0)},{d.get("manufacture_idle",0)},'
                         f'{d.get("total_sessions",0)},{d.get("last_updated","")}\n')
-        ui.messageBox(f"Exported to:\n{csv_path}")
+        return f"Exported to:\n{csv_path}"
     except Exception as e:
-        ui.messageBox(f"Export failed: {str(e)}")
+        return f"Export failed: {str(e)}"
