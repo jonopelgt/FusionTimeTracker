@@ -51,7 +51,7 @@ def run(context):
         ui.workspaceActivated.add(on_workspace)
         handlers.append(on_workspace)
 
-        # UI button — add to UTILITIES tab (safer, wrapped)
+        # UI button — place on UTILITIES tab, ADD-INS panel
         try:
             cmd_def = ui.commandDefinitions.itemById('TimeTrackerCmd')
             if not cmd_def:
@@ -66,47 +66,52 @@ def run(context):
                 cmd_def.commandCreated.add(on_cmd_created)
                 handlers.append(on_cmd_created)
 
-                # Find the UTILITIES tab in the Design workspace
                 design_ws = ui.workspaces.itemById('FusionSolidEnvironment')
-                target_tab = None
                 if design_ws:
+                    # Explicitly look for the UTILITIES tab
+                    utilities_tab = None
                     for i in range(design_ws.toolbarTabs.count):
                         tab = design_ws.toolbarTabs.item(i)
-                        name = (tab.name or '').upper()
-                        if 'UTIL' in name or 'TOOL' in name:
-                            target_tab = tab
+                        if tab and 'UTILITIES' in (tab.name or '').upper():
+                            utilities_tab = tab
                             break
 
-                if target_tab:
-                    panel = None
-                    for i in range(target_tab.toolbarPanels.count):
-                        p = target_tab.toolbarPanels.item(i)
-                        pname = (p.name or '').upper()
-                        if 'ADD' in pname or 'SCRIPT' in pname:
-                            panel = p
-                            break
-                    if not panel:
-                        panel = target_tab.toolbarPanels.add('TimeTrackerPanel', 'Time Tracker')
-                    if panel:
-                        # Avoid adding the control twice
-                        existing = panel.controls.itemById('TimeTrackerCmd')
-                        if not existing:
-                            control = panel.controls.addCommand(cmd_def)
-                            if control:
-                                try:
-                                    control.isPromoted = True
-                                    control.isPromotedByDefault = True
-                                except:
-                                    pass
-                else:
-                    # Fallback
-                    panel = design_ws.toolbarPanels.itemById('SolidScriptsAddinsPanel') if design_ws else None
-                    if panel:
-                        existing = panel.controls.itemById('TimeTrackerCmd')
-                        if not existing:
-                            panel.controls.addCommand(cmd_def)
+                    if utilities_tab:
+                        # Look for the ADD-INS panel on that tab
+                        addins_panel = None
+                        for i in range(utilities_tab.toolbarPanels.count):
+                            p = utilities_tab.toolbarPanels.item(i)
+                            if p and 'ADD-INS' in (p.name or '').upper():
+                                addins_panel = p
+                                break
+                        # Fallback: any panel containing ADD or SCRIPT
+                        if not addins_panel:
+                            for i in range(utilities_tab.toolbarPanels.count):
+                                p = utilities_tab.toolbarPanels.item(i)
+                                if p and ('ADD' in (p.name or '').upper() or 'SCRIPT' in (p.name or '').upper()):
+                                    addins_panel = p
+                                    break
+                        if not addins_panel:
+                            addins_panel = utilities_tab.toolbarPanels.add('TimeTrackerPanel', 'Time Tracker')
+
+                        if addins_panel:
+                            existing = addins_panel.controls.itemById('TimeTrackerCmd')
+                            if not existing:
+                                control = addins_panel.controls.addCommand(cmd_def)
+                                if control:
+                                    try:
+                                        control.isPromoted = True
+                                        control.isPromotedByDefault = True
+                                    except:
+                                        pass
+                    else:
+                        # Fallback to classic panel
+                        panel = design_ws.toolbarPanels.itemById('SolidScriptsAddinsPanel')
+                        if panel:
+                            existing = panel.controls.itemById('TimeTrackerCmd')
+                            if not existing:
+                                panel.controls.addCommand(cmd_def)
         except:
-            # Swallow UI setup errors so Fusion can still launch
             pass
 
         if app.activeDocument:
