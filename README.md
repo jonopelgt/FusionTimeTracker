@@ -2,7 +2,7 @@
 
 Automatic time tracking add-in for Autodesk Fusion 360.
 
-**Current version:** 1.3.1
+**Current version:** 1.3.2
 
 ## Features
 - Automatic tracking of active document time
@@ -10,11 +10,11 @@ Automatic time tracking add-in for Autodesk Fusion 360.
 - Basic idle detection (60 seconds default)
 - Data stored in the document attributes so it syncs across workstations when the file is saved
 - Local JSON cache as secondary backup
-- Formatted summary dialog and CSV export
+- Formatted summary dialog with an **Export CSV** button on the same dialog (no separate export prompt)
 - **Stopwatch icon** button on the **UTILITIES** tab → **ADD-INS** panel
 - Silent startup (no popup when auto-started)
-- Version number shown in parentheses in the summary dialog title bar
-- **Clean restart**: the toolbar button and command definition are fully removed and recreated on every start, so the button keeps working after Stop → Run
+- Version number shown in the dialog title area
+- **Clean restart**: the toolbar button and command definition are fully removed and recreated on every start
 
 ## Installation
 Use **Git To Fusion** and paste:
@@ -35,17 +35,17 @@ A **stopwatch icon** button is added to the **UTILITIES** tab in the Design work
 ### Viewing Time Data
 1. Go to the **UTILITIES** tab in the Design workspace.
 2. Click the **stopwatch icon** (Time Tracker) in the ADD-INS panel.
-3. A formatted summary dialog appears for the **current document**. The title bar shows the version (e.g. `Fusion Time Tracker (1.3.1)`).
-   The dialog shows:
+3. A summary dialog appears for the **current document**. It shows:
    - Document name and stable key
    - Design Active / Idle time
    - Manufacture Active / Idle time
    - Total sessions
    - Last updated timestamp
    - Data source (document attributes or local cache only)
+4. Click the **Export CSV** button on the same dialog to export. The result appears in the Status area at the bottom (no extra dialog).
 
 ### Exporting Data
-In the summary dialog, choose **Yes** when asked to export. A CSV file is written to your home folder:
+Click **Export CSV** on the summary dialog. A CSV file is written to your home folder:
 `~/FusionTimeTracker_export.csv`
 
 ### Multi-workstation Sync
