@@ -50,7 +50,7 @@ def run(context):
         ui.workspaceActivated.add(on_workspace)
         handlers.append(on_workspace)
 
-        # UI button
+        # UI button — add to Tools / Utilities tab
         cmd_def = ui.commandDefinitions.addButtonDefinition(
             'TimeTrackerCmd',
             'Time Tracker',
@@ -61,11 +61,25 @@ def run(context):
         cmd_def.commandCreated.add(on_cmd_created)
         handlers.append(on_cmd_created)
 
+        # Prefer the Tools tab (Utilities) in the Design workspace
         design_ws = ui.workspaces.itemById('FusionSolidEnvironment')
         if design_ws:
-            panel = design_ws.toolbarPanels.itemById('SolidScriptsAddinsPanel')
-            if panel:
-                panel.controls.addCommand(cmd_def)
+            tools_tab = design_ws.toolbarTabs.itemById('ToolsTab')
+            if tools_tab:
+                # Use or create a panel on the Tools tab
+                panel = tools_tab.toolbarPanels.itemById('SolidScriptsAddinsPanel')
+                if not panel:
+                    panel = tools_tab.toolbarPanels.add('TimeTrackerPanel', 'Time Tracker')
+                if panel:
+                    control = panel.controls.addCommand(cmd_def)
+                    if control:
+                        control.isPromoted = True
+                        control.isPromotedByDefault = True
+            else:
+                # Fallback to the classic Scripts panel
+                panel = design_ws.toolbarPanels.itemById('SolidScriptsAddinsPanel')
+                if panel:
+                    panel.controls.addCommand(cmd_def)
 
         if app.activeDocument:
             start_session(app.activeDocument)
@@ -290,7 +304,9 @@ def format_time(seconds):
     return str(timedelta(seconds=int(seconds)))
 
 def show_summary():
-    lines = ["=== Fusion Time Tracker (Multi-workstation) ===\n"]
+    lines = []
+    lines.append("FUSION TIME TRACKER")
+    lines.append("====================")
     doc = app.activeDocument
     if doc:
         key = get_stable_doc_key(doc)
@@ -298,21 +314,40 @@ def show_summary():
         cache_data = load_local_cache(key)
         data = merge_data(doc_data, cache_data)
 
-        lines.append(f"Document: {doc.name}")
-        lines.append(f"Key: {key}")
-        lines.append(f"  Design Active:     {format_time(data.get('design_active', 0))}")
-        lines.append(f"  Design Idle:       {format_time(data.get('design_idle', 0))}")
-        lines.append(f"  Manufacture Active:{format_time(data.get('manufacture_active', 0))}")
-        lines.append(f"  Manufacture Idle:  {format_time(data.get('manufacture_idle', 0))}")
-        lines.append(f"  Sessions: {data.get('total_sessions', 0)}")
-        lines.append(f"  Last updated: {data.get('last_updated', 'never')}\n")
+        lines.append("")
+        lines.append(f"Document : {doc.name}")
+        lines.append(f"Key      : {key}")
+        lines.append("")
+        lines.append("DESIGN")
+        lines.append(f"  Active   {format_time(data.get('design_active', 0))}")
+        lines.append(f"  Idle     {format_time(data.get('design_idle', 0))}")
+        lines.append("")
+        lines.append("MANUFACTURE")
+        lines.append(f"  Active   {format_time(data.get('manufacture_active', 0))}")
+        lines.append(f"  Idle     {format_time(data.get('manufacture_idle', 0))}")
+        lines.append("")
+        lines.append(f"Sessions     : {data.get('total_sessions', 0)}")
+        last = data.get('last_updated', 'never')
+        if last != 'never':
+            try:
+                last = datetime.fromisoformat(last).strftime("%Y-%m-%d %H:%M")
+            except:
+                pass
+        lines.append(f"Last updated : {last}")
+        lines.append("")
 
-        source = "document attributes" if doc_data else "local cache only"
-        lines.append(f"(Data source: {source})")
-        lines.append("Time is stored in the document and will sync when the file is saved/opened elsewhere.\n")
+        source = "document (cloud-synced)" if doc_data else "local cache only"
+        lines.append(f"Data source  : {source}")
+        lines.append("")
+        lines.append("Time is stored in the document and syncs when the file is saved and opened on another workstation.")
+    else:
+        lines.append("")
+        lines.append("No document is currently open.")
 
-    lines.append("Local cache file: " + DATA_FILE)
-    ui.messageBox('\n'.join(lines))
+    lines.append("")
+    lines.append(f"Local cache : {DATA_FILE}")
+
+    ui.messageBox('\n'.join(lines), "Fusion Time Tracker")
 
     if ui.messageBox("Export all local cache data to CSV?", "Export",
                      adsk.core.MessageBoxButtonTypes.YesNoButtonType) == adsk.core.DialogResults.DialogYes:
