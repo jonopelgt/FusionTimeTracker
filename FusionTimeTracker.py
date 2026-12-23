@@ -84,11 +84,7 @@ def run(context):
         if app.activeDocument:
             start_session(app.activeDocument)
 
-        ui.messageBox(
-            "Fusion Time Tracker loaded (multi-workstation mode).\n"
-            "Time data is stored in the document so it travels with the file.\n"
-            "Click 'Time Tracker' to view times."
-        )
+        # Silent startup — no message box when auto-started
 
     except:
         if ui:
