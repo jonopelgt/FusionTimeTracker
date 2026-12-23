@@ -11,7 +11,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
-VERSION = "1.3.5"
+VERSION = "1.3.6"
 GROUP_NAME = "FusionTimeTracker"
 ATTR_NAME = "timeData"
 IDLE_THRESHOLD_SECONDS = 60
@@ -377,7 +377,8 @@ class TimeTrackerInputHandler(adsk.core.InputChangedEventHandler):
 
             elif changed.id == 'folderBtn' and changed.value:
                 status = inputs.itemById('statusBox')
-                result = summarize_folder()
+                # Pass the status box so progress can be written live
+                result = summarize_folder(status)
                 if status:
                     status.text = result
                 changed.value = False
@@ -388,10 +389,21 @@ class TimeTrackerInputHandler(adsk.core.InputChangedEventHandler):
 def format_time(seconds):
     return str(timedelta(seconds=int(seconds)))
 
-def summarize_folder():
-    """Let the user pick a cloud folder (Data Panel) and summarize time for all tracked documents in that folder and subfolders."""
+def summarize_folder(status_box=None):
+    """Pick a cloud folder, open each file, read Time Tracker attributes, and show progress."""
+    def set_status(text):
+        if status_box:
+            try:
+                status_box.text = text
+            except:
+                pass
+        try:
+            # Allow UI to refresh if available
+            adsk.doEvents()
+        except:
+            pass
+
     try:
-        # Cloud folder dialog
         folder_dlg = ui.createCloudFolderDialog()
         folder_dlg.title = "Select cloud folder to summarize"
         dlg_result = folder_dlg.showDialog()
@@ -402,15 +414,13 @@ def summarize_folder():
         if not root_folder:
             return "No cloud folder selected."
 
-        # Collect all DataFile IDs and names under this folder (recursive)
-        file_ids = set()
-        file_names = set()
+        # Collect all DataFiles recursively
+        data_files = []
         def collect(folder):
             try:
                 for df in folder.dataFiles:
-                    if df and df.id:
-                        file_ids.add(df.id)
-                        file_names.add(df.name or "")
+                    if df:
+                        data_files.append(df)
             except:
                 pass
             try:
@@ -420,15 +430,11 @@ def summarize_folder():
                 pass
         collect(root_folder)
 
-        if not file_ids and not file_names:
+        total = len(data_files)
+        if total == 0:
             return f"No files found in cloud folder:\n{root_folder.name}"
 
-        # Load local cache and match by DataFile ID (preferred) or name
-        if not os.path.exists(DATA_FILE):
-            return "No local time cache found yet."
-
-        with open(DATA_FILE, 'r') as f:
-            all_data = json.load(f)
+        set_status(f"Found {total} files in '{root_folder.name}'. Opening and reading metadata...")
 
         matched = []
         total_design_active = 0
@@ -436,33 +442,45 @@ def summarize_folder():
         total_manu_active = 0
         total_manu_idle = 0
         total_sessions = 0
+        errors = 0
 
-        for key, data in all_data.items():
-            matched_name = None
-            # Prefer matching on "df:<dataFile.id>"
-            if key.startswith("df:"):
-                df_id = key[3:]
-                if df_id in file_ids:
-                    matched_name = data.get("name") or df_id
-            # Fallback: match on name portion of key
-            if not matched_name:
-                name_part = key.split(':', 1)[-1] if ':' in key else key
-                if name_part in file_names:
-                    matched_name = name_part
-            if matched_name:
-                matched.append((matched_name, data))
-                total_design_active += data.get('design_active', 0)
-                total_design_idle += data.get('design_idle', 0)
-                total_manu_active += data.get('manufacture_active', 0)
-                total_manu_idle += data.get('manufacture_idle', 0)
-                total_sessions += data.get('total_sessions', 0)
+        for idx, df in enumerate(data_files, start=1):
+            name = df.name or "(unnamed)"
+            set_status(f"[{idx}/{total}] Opening {name}...")
+            doc = None
+            try:
+                # Open the document
+                doc = app.documents.open(df)
+                if not doc:
+                    errors += 1
+                    continue
+                # Read Time Tracker attributes
+                data = load_from_document(doc)
+                if data:
+                    matched.append((name, data))
+                    total_design_active += data.get('design_active', 0)
+                    total_design_idle += data.get('design_idle', 0)
+                    total_manu_active += data.get('manufacture_active', 0)
+                    total_manu_idle += data.get('manufacture_idle', 0)
+                    total_sessions += data.get('total_sessions', 0)
+            except:
+                errors += 1
+            finally:
+                # Close the document if we opened it and it's not the originally active one
+                try:
+                    if doc and doc != app.activeDocument:
+                        doc.close(False)  # False = don't save
+                except:
+                    pass
 
         if not matched:
-            return (f"No tracked documents matched files in cloud folder:\n{root_folder.name}\n\n"
-                    f"({len(file_ids)} cloud files found, but none are in the local time cache.)")
+            return (f"No Time Tracker metadata found in {total} files in '{root_folder.name}'.\n"
+                    f"Errors while opening: {errors}")
 
         lines = [f"Cloud folder summary: {root_folder.name}",
-                 f"Matched documents: {len(matched)}",
+                 f"Files scanned: {total}",
+                 f"Documents with time data: {len(matched)}",
+                 f"Open errors: {errors}",
                  "",
                  f"Total Design Active:     {format_time(total_design_active)}",
                  f"Total Design Idle:       {format_time(total_design_idle)}",
