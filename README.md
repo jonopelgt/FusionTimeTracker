@@ -52,8 +52,12 @@ Time data is stored inside the Fusion document attributes.
 ### Toolbar Button
 The **Time Tracker** button appears in the Design workspace Scripts/Add-Ins panel. Click it to open the summary.
 
+![Time Tracker toolbar button](images/toolbar_button.jpg)
+
 ### Summary Dialog
 The dialog shows a clear breakdown of Design vs Manufacture time, idle time, session count, and last update. It also indicates the data source (document or local cache).
+
+![Time Tracker summary dialog](images/summary_dialog.jpg)
 
 ## Notes
 - This is a functional prototype.
