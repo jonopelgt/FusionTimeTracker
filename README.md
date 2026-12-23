@@ -2,7 +2,7 @@
 
 Automatic time tracking add-in for Autodesk Fusion 360.
 
-**Current version:** 1.2.0
+**Current version:** 1.2.1
 
 ## Features
 - Automatic tracking of active document time
@@ -11,7 +11,7 @@ Automatic time tracking add-in for Autodesk Fusion 360.
 - Data stored in the document attributes so it syncs across workstations when the file is saved
 - Local JSON cache as secondary backup
 - Formatted summary dialog and CSV export
-- Button placed on the **UTILITIES** tab (ADD-INS panel)
+- Button placed on the **UTILITIES** tab → **ADD-INS** panel
 - Silent startup (no popup when auto-started)
 - Version number shown in parentheses in the summary dialog title bar
 
@@ -31,13 +31,13 @@ Or use **Git To Fusion** and paste the repo URL:
 ### Starting the Add-in
 The add-in loads silently (no confirmation popup), including when set to **Run on Startup**.
 
-A **Time Tracker** button is added to the **UTILITIES** tab in the Design workspace (inside the ADD-INS panel). It is promoted so it appears directly on the ribbon.
+A **Time Tracker** button is added to the **UTILITIES** tab in the Design workspace, inside the **ADD-INS** panel. It is promoted so it appears directly on the ribbon.
 
 ### Viewing Time Data
 1. Go to the **UTILITIES** tab in the Design workspace.
-2. Look for the **Time Tracker** button (in or next to the ADD-INS panel).
+2. Look in the **ADD-INS** panel for the **Time Tracker** button.
 3. Click it.
-4. A clean, formatted summary dialog appears. The **title bar** shows the version in parentheses (e.g. `Fusion Time Tracker (1.2.0)`).
+4. A clean, formatted summary dialog appears. The **title bar** shows the version in parentheses (e.g. `Fusion Time Tracker (1.2.1)`).
    The dialog shows:
    - Document name and stable key
    - Design Active / Idle time
@@ -60,7 +60,7 @@ Time data is stored inside the Fusion document attributes.
 
 ## UI Controls
 
-### Toolbar Button (UTILITIES tab)
+### Toolbar Button (UTILITIES tab → ADD-INS panel)
 The **Time Tracker** button appears on the **UTILITIES** tab in the Design workspace, in the ADD-INS panel. It is promoted so it shows directly on the ribbon.
 
 ![Time Tracker toolbar button](images/toolbar_button.jpg)
