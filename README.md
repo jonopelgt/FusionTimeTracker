@@ -10,6 +10,7 @@ Automatic time tracking add-in for Autodesk Fusion 360.
 - Local JSON cache as secondary backup
 - Formatted summary dialog and CSV export
 - Button placed on the **Tools / Utilities** tab
+- Silent startup (no popup when auto-started)
 
 ## Installation
 1. Clone this repository or download the files
@@ -25,7 +26,7 @@ Or use **Git To Fusion** and paste the repo URL:
 ## How to Operate
 
 ### Starting the Add-in
-After the add-in starts you will see a confirmation message.
+The add-in loads silently (no confirmation popup), including when set to **Run on Startup**.
 
 A **Time Tracker** button is added to the **Tools** tab (Utilities) in the Design workspace. It is promoted so it appears directly on the ribbon.
 
@@ -69,3 +70,4 @@ The dialog shows a clean, sectioned breakdown of Design vs Manufacture time, idl
 - Idle detection is time-based (default 60 seconds of no activity).
 - Always save the document for time data to sync to the cloud and other workstations.
 - After updating the code, re-run **Git To Fusion** with the same repo URL to refresh the add-in.
+- The add-in starts silently with no popup.
