@@ -11,7 +11,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
-VERSION = "1.3.3"
+VERSION = "1.3.4"
 GROUP_NAME = "FusionTimeTracker"
 ATTR_NAME = "timeData"
 IDLE_THRESHOLD_SECONDS = 60
@@ -352,7 +352,8 @@ class CommandCreatedHandler(adsk.core.CommandCreatedEventHandler):
 
             inputs.addTextBoxCommandInput('summary', '', '\n'.join(lines), 12, True)
             inputs.addBoolValueInput('exportBtn', 'Export CSV', False, '', False)
-            inputs.addTextBoxCommandInput('statusBox', 'Status', '', 2, True)
+            inputs.addBoolValueInput('folderBtn', 'Summarize Folder', False, '', False)
+            inputs.addTextBoxCommandInput('statusBox', 'Status', '', 3, True)
 
             on_input = TimeTrackerInputHandler()
             cmd.inputChanged.add(on_input)
@@ -373,6 +374,13 @@ class TimeTrackerInputHandler(adsk.core.InputChangedEventHandler):
                 if status:
                     status.text = result
                 changed.value = False
+
+            elif changed.id == 'folderBtn' and changed.value:
+                status = inputs.itemById('statusBox')
+                result = summarize_folder()
+                if status:
+                    status.text = result
+                changed.value = False
         except:
             if ui:
                 ui.messageBox(traceback.format_exc())
@@ -380,7 +388,77 @@ class TimeTrackerInputHandler(adsk.core.InputChangedEventHandler):
 def format_time(seconds):
     return str(timedelta(seconds=int(seconds)))
 
-def export_csv():
+def summarize_folder():
+    """Let the user pick a folder and summarize time for all tracked documents whose names appear in that folder (recursive)."""
+    try:
+        # Folder dialog
+        folder_dlg = ui.createFolderDialog()
+        folder_dlg.title = "Select folder to summarize"
+        folder_dlg.initialDirectory = os.path.expanduser("~")
+        dlg_result = folder_dlg.showDialog()
+        if dlg_result != adsk.core.DialogResults.DialogOK:
+            return "Folder summary cancelled."
+
+        folder = folder_dlg.folder
+        if not folder or not os.path.isdir(folder):
+            return "Invalid folder."
+
+        # Collect all .f3d (and .f3z) base names in the folder tree
+        file_names = set()
+        for root, dirs, files in os.walk(folder):
+            for f in files:
+                lower = f.lower()
+                if lower.endswith('.f3d') or lower.endswith('.f3z'):
+                    file_names.add(os.path.splitext(f)[0])
+
+        if not file_names:
+            return f"No .f3d/.f3z files found in:\n{folder}"
+
+        # Load local cache and match by name portion of the key
+        if not os.path.exists(DATA_FILE):
+            return "No local time cache found yet."
+
+        with open(DATA_FILE, 'r') as f:
+            all_data = json.load(f)
+
+        matched = []
+        total_design_active = 0
+        total_design_idle = 0
+        total_manu_active = 0
+        total_manu_idle = 0
+        total_sessions = 0
+
+        for key, data in all_data.items():
+            # Key is usually "df:id" or "name:filename" or "cid:id"
+            name_part = key.split(':', 1)[-1] if ':' in key else key
+            # Also try matching against just the filename portion
+            if name_part in file_names or any(name_part.startswith(n) or n.startswith(name_part) for n in file_names):
+                matched.append((name_part, data))
+                total_design_active += data.get('design_active', 0)
+                total_design_idle += data.get('design_idle', 0)
+                total_manu_active += data.get('manufacture_active', 0)
+                total_manu_idle += data.get('manufacture_idle', 0)
+                total_sessions += data.get('total_sessions', 0)
+
+        if not matched:
+            return f"No tracked documents matched files in:\n{folder}\n\n({len(file_names)} Fusion files found, but none are in the local time cache.)"
+
+        lines = [f"Folder summary: {folder}",
+                 f"Matched documents: {len(matched)}",
+                 "",
+                 f"Total Design Active:     {format_time(total_design_active)}",
+                 f"Total Design Idle:       {format_time(total_design_idle)}",
+                 f"Total Manufacture Active:{format_time(total_manu_active)}",
+                 f"Total Manufacture Idle:  {format_time(total_manu_idle)}",
+                 f"Total Sessions: {total_sessions}",
+                 "",
+                 "Documents:"]
+        for name, d in sorted(matched, key=lambda x: x[0].lower()):
+            lines.append(f"  {name}  —  Design {format_time(d.get('design_active',0))} / Mfg {format_time(d.get('manufacture_active',0))}")
+
+        return '\n'.join(lines)
+    except Exception as e:
+        return f"Folder summary failed: {str(e)}"
     """Export local cache to CSV. Opens a save dialog so the user can choose the location."""
     try:
         if not os.path.exists(DATA_FILE):
