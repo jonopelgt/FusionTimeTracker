@@ -9,7 +9,7 @@ Automatic time tracking add-in for Autodesk Fusion 360.
 - Data stored in the document attributes so it syncs across workstations when the file is saved
 - Local JSON cache as secondary backup
 - Formatted summary dialog and CSV export
-- Button placed on the **Tools / Utilities** tab
+- Button placed on the **UTILITIES** tab (ADD-INS panel)
 - Silent startup (no popup when auto-started)
 
 ## Installation
@@ -28,12 +28,13 @@ Or use **Git To Fusion** and paste the repo URL:
 ### Starting the Add-in
 The add-in loads silently (no confirmation popup), including when set to **Run on Startup**.
 
-A **Time Tracker** button is added to the **Tools** tab (Utilities) in the Design workspace. It is promoted so it appears directly on the ribbon.
+A **Time Tracker** button is added to the **UTILITIES** tab in the Design workspace (inside the ADD-INS panel). It is promoted so it appears directly on the ribbon.
 
 ### Viewing Time Data
-1. Go to the **Tools** tab (Utilities) in the Design workspace.
-2. Click the **Time Tracker** button.
-3. A clean, formatted summary dialog appears showing:
+1. Go to the **UTILITIES** tab in the Design workspace.
+2. Look for the **Time Tracker** button (in or next to the ADD-INS panel).
+3. Click it.
+4. A clean, formatted summary dialog appears showing:
    - Document name and stable key
    - Design Active / Idle time
    - Manufacture Active / Idle time
@@ -55,8 +56,8 @@ Time data is stored inside the Fusion document attributes.
 
 ## UI Controls
 
-### Toolbar Button (Tools / Utilities tab)
-The **Time Tracker** button appears on the **Tools** tab in the Design workspace. It is promoted so it shows directly on the ribbon without opening a drop-down.
+### Toolbar Button (UTILITIES tab)
+The **Time Tracker** button appears on the **UTILITIES** tab in the Design workspace, in the ADD-INS panel. It is promoted so it shows directly on the ribbon.
 
 ![Time Tracker toolbar button](images/toolbar_button.jpg)
 
