@@ -2,7 +2,7 @@
 
 Automatic time tracking add-in for Autodesk Fusion 360.
 
-**Current version:** 1.3.3
+**Current version:** 1.3.4
 
 ## Features
 - Automatic tracking of active document time
@@ -10,8 +10,9 @@ Automatic time tracking add-in for Autodesk Fusion 360.
 - Basic idle detection (60 seconds default)
 - Data stored in the document attributes so it syncs across workstations when the file is saved
 - Local JSON cache as secondary backup
-- Formatted summary dialog with an **Export CSV** button on the same dialog
+- Formatted summary dialog with **Export CSV** and **Summarize Folder** buttons on the same dialog
 - **Export CSV** opens a save dialog so you can choose the file name and location
+- **Summarize Folder** lets you pick a local folder (and subfolders) and shows total time for all tracked documents whose names match files in that folder
 - **Stopwatch icon** button on the **UTILITIES** tab → **ADD-INS** panel
 - Silent startup (no popup when auto-started)
 - Version number shown in the dialog title area
@@ -36,19 +37,19 @@ A **stopwatch icon** button is added to the **UTILITIES** tab in the Design work
 ### Viewing Time Data
 1. Go to the **UTILITIES** tab in the Design workspace.
 2. Click the **stopwatch icon** (Time Tracker) in the ADD-INS panel.
-3. A summary dialog appears for the **current document**. It shows:
-   - Document name and stable key
-   - Design Active / Idle time
-   - Manufacture Active / Idle time
-   - Total sessions
-   - Last updated timestamp
-   - Data source (document attributes or local cache only)
-4. Click the **Export CSV** button on the same dialog.
-5. A save dialog opens so you can choose the file name and location.
-6. The result appears in the Status area at the bottom.
+3. A summary dialog appears for the **current document**.
+4. Click **Export CSV** to export (a save dialog opens).
+5. Click **Summarize Folder** to pick a local folder. The add-in scans that folder and its subfolders for `.f3d` / `.f3z` files, matches them against the local time cache by name, and shows totals plus a per-document breakdown in the Status area.
 
 ### Exporting Data
 Click **Export CSV** on the summary dialog. A file save dialog lets you choose where to store the CSV. The default name is `FusionTimeTracker_export.csv`.
+
+### Summarizing a Folder
+Click **Summarize Folder**, choose a local folder, and the Status area shows:
+- Total Design Active / Idle
+- Total Manufacture Active / Idle
+- Total sessions
+- A list of matched documents and their times
 
 ### Multi-workstation Sync
 Time data is stored inside the Fusion document attributes.
@@ -59,5 +60,6 @@ Time data is stored inside the Fusion document attributes.
 ## Notes
 - Idle detection is time-based (default 60 seconds of no activity).
 - Always save the document for time data to sync to the cloud and other workstations.
+- Folder summary matches against the local time cache by document name. Documents that have never been opened with the add-in running will not appear.
 - After a Stop → Run (or an update via Master Loader), the Time Tracker button is recreated cleanly so it continues to work.
 - After updating the code, re-run **Git To Fusion** with the same repo URL, then Stop → Run the add-in.
