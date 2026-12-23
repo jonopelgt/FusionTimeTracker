@@ -11,7 +11,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
-VERSION = "1.3.2"
+VERSION = "1.3.3"
 GROUP_NAME = "FusionTimeTracker"
 ATTR_NAME = "timeData"
 IDLE_THRESHOLD_SECONDS = 60
@@ -381,13 +381,25 @@ def format_time(seconds):
     return str(timedelta(seconds=int(seconds)))
 
 def export_csv():
-    """Export local cache to CSV and return a status message."""
+    """Export local cache to CSV. Opens a save dialog so the user can choose the location."""
     try:
         if not os.path.exists(DATA_FILE):
             return "No local cache data to export yet."
         with open(DATA_FILE, 'r') as f:
             all_data = json.load(f)
-        csv_path = os.path.join(os.path.expanduser("~"), "FusionTimeTracker_export.csv")
+
+        # File save dialog
+        file_dlg = ui.createFileDialog()
+        file_dlg.isMultiSelectEnabled = False
+        file_dlg.title = "Export Time Tracker CSV"
+        file_dlg.filter = "CSV Files (*.csv);;All Files (*.*)"
+        file_dlg.initialFilename = "FusionTimeTracker_export.csv"
+        file_dlg.initialDirectory = os.path.expanduser("~")
+        dlg_result = file_dlg.showSave()
+        if dlg_result != adsk.core.DialogResults.DialogOK:
+            return "Export cancelled."
+
+        csv_path = file_dlg.filename
         with open(csv_path, 'w') as f:
             f.write("DocKey,Design Active (s),Design Idle (s),Manufacture Active (s),Manufacture Idle (s),Sessions,Last Updated\n")
             for k, d in all_data.items():
