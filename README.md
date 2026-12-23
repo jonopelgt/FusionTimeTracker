@@ -2,7 +2,7 @@
 
 Automatic time tracking add-in for Autodesk Fusion 360.
 
-**Current version:** 1.3.0
+**Current version:** 1.3.1
 
 ## Features
 - Automatic tracking of active document time
@@ -11,9 +11,10 @@ Automatic time tracking add-in for Autodesk Fusion 360.
 - Data stored in the document attributes so it syncs across workstations when the file is saved
 - Local JSON cache as secondary backup
 - Formatted summary dialog and CSV export
-- **Stopwatch icon button** on the **UTILITIES** tab → **ADD-INS** panel
+- **Stopwatch icon** button on the **UTILITIES** tab → **ADD-INS** panel
 - Silent startup (no popup when auto-started)
 - Version number shown in parentheses in the summary dialog title bar
+- **Clean restart**: the toolbar button and command definition are fully removed and recreated on every start, so the button keeps working after Stop → Run
 
 ## Installation
 Use **Git To Fusion** and paste:
@@ -34,7 +35,7 @@ A **stopwatch icon** button is added to the **UTILITIES** tab in the Design work
 ### Viewing Time Data
 1. Go to the **UTILITIES** tab in the Design workspace.
 2. Click the **stopwatch icon** (Time Tracker) in the ADD-INS panel.
-3. A formatted summary dialog appears for the **current document**. The title bar shows the version (e.g. `Fusion Time Tracker (1.3.0)`).
+3. A formatted summary dialog appears for the **current document**. The title bar shows the version (e.g. `Fusion Time Tracker (1.3.1)`).
    The dialog shows:
    - Document name and stable key
    - Design Active / Idle time
@@ -56,4 +57,5 @@ Time data is stored inside the Fusion document attributes.
 ## Notes
 - Idle detection is time-based (default 60 seconds of no activity).
 - Always save the document for time data to sync to the cloud and other workstations.
+- After a Stop → Run (or an update via Master Loader), the Time Tracker button is recreated cleanly so it continues to work.
 - After updating the code, re-run **Git To Fusion** with the same repo URL, then Stop → Run the add-in.
