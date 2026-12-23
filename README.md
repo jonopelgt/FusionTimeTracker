@@ -2,7 +2,7 @@
 
 Automatic time tracking add-in for Autodesk Fusion 360.
 
-**Current version:** 1.3.2
+**Current version:** 1.3.3
 
 ## Features
 - Automatic tracking of active document time
@@ -10,7 +10,8 @@ Automatic time tracking add-in for Autodesk Fusion 360.
 - Basic idle detection (60 seconds default)
 - Data stored in the document attributes so it syncs across workstations when the file is saved
 - Local JSON cache as secondary backup
-- Formatted summary dialog with an **Export CSV** button on the same dialog (no separate export prompt)
+- Formatted summary dialog with an **Export CSV** button on the same dialog
+- **Export CSV** opens a save dialog so you can choose the file name and location
 - **Stopwatch icon** button on the **UTILITIES** tab → **ADD-INS** panel
 - Silent startup (no popup when auto-started)
 - Version number shown in the dialog title area
@@ -42,11 +43,12 @@ A **stopwatch icon** button is added to the **UTILITIES** tab in the Design work
    - Total sessions
    - Last updated timestamp
    - Data source (document attributes or local cache only)
-4. Click the **Export CSV** button on the same dialog to export. The result appears in the Status area at the bottom (no extra dialog).
+4. Click the **Export CSV** button on the same dialog.
+5. A save dialog opens so you can choose the file name and location.
+6. The result appears in the Status area at the bottom.
 
 ### Exporting Data
-Click **Export CSV** on the summary dialog. A CSV file is written to your home folder:
-`~/FusionTimeTracker_export.csv`
+Click **Export CSV** on the summary dialog. A file save dialog lets you choose where to store the CSV. The default name is `FusionTimeTracker_export.csv`.
 
 ### Multi-workstation Sync
 Time data is stored inside the Fusion document attributes.
