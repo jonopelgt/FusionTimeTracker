@@ -50,7 +50,7 @@ def run(context):
         ui.workspaceActivated.add(on_workspace)
         handlers.append(on_workspace)
 
-        # UI button — add to Tools / Utilities tab
+        # UI button — add to UTILITIES tab (current Fusion UI)
         cmd_def = ui.commandDefinitions.addButtonDefinition(
             'TimeTrackerCmd',
             'Time Tracker',
@@ -61,25 +61,37 @@ def run(context):
         cmd_def.commandCreated.add(on_cmd_created)
         handlers.append(on_cmd_created)
 
-        # Prefer the Tools tab (Utilities) in the Design workspace
+        # Find the UTILITIES tab in the Design workspace (name can be "UTILITIES" or "Tools")
         design_ws = ui.workspaces.itemById('FusionSolidEnvironment')
+        target_tab = None
         if design_ws:
-            tools_tab = design_ws.toolbarTabs.itemById('ToolsTab')
-            if tools_tab:
-                # Use or create a panel on the Tools tab
-                panel = tools_tab.toolbarPanels.itemById('SolidScriptsAddinsPanel')
-                if not panel:
-                    panel = tools_tab.toolbarPanels.add('TimeTrackerPanel', 'Time Tracker')
-                if panel:
-                    control = panel.controls.addCommand(cmd_def)
-                    if control:
-                        control.isPromoted = True
-                        control.isPromotedByDefault = True
-            else:
-                # Fallback to the classic Scripts panel
-                panel = design_ws.toolbarPanels.itemById('SolidScriptsAddinsPanel')
-                if panel:
-                    panel.controls.addCommand(cmd_def)
+            for i in range(design_ws.toolbarTabs.count):
+                tab = design_ws.toolbarTabs.item(i)
+                name = (tab.name or '').upper()
+                if 'UTIL' in name or 'TOOL' in name:
+                    target_tab = tab
+                    break
+
+        if target_tab:
+            # Prefer the existing ADD-INS panel
+            panel = None
+            for i in range(target_tab.toolbarPanels.count):
+                p = target_tab.toolbarPanels.item(i)
+                if 'ADD' in (p.name or '').upper() or 'SCRIPT' in (p.name or '').upper():
+                    panel = p
+                    break
+            if not panel:
+                panel = target_tab.toolbarPanels.add('TimeTrackerPanel', 'Time Tracker')
+            if panel:
+                control = panel.controls.addCommand(cmd_def)
+                if control:
+                    control.isPromoted = True
+                    control.isPromotedByDefault = True
+        else:
+            # Fallback: classic Scripts panel
+            panel = design_ws.toolbarPanels.itemById('SolidScriptsAddinsPanel') if design_ws else None
+            if panel:
+                panel.controls.addCommand(cmd_def)
 
         if app.activeDocument:
             start_session(app.activeDocument)
