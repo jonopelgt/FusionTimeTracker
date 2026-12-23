@@ -16,7 +16,7 @@ GROUP_NAME = "FusionTimeTracker"
 ATTR_NAME = "timeData"
 IDLE_THRESHOLD_SECONDS = 60
 DATA_FILE = os.path.join(os.path.expanduser("~"), ".fusion_timetracker.json")
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 
 app = None
 ui = None
