@@ -2,6 +2,8 @@
 
 Automatic time tracking add-in for Autodesk Fusion 360.
 
+**Current version:** 1.2.0
+
 ## Features
 - Automatic tracking of active document time
 - Separates Design and Manufacture workspace time
@@ -11,6 +13,7 @@ Automatic time tracking add-in for Autodesk Fusion 360.
 - Formatted summary dialog and CSV export
 - Button placed on the **UTILITIES** tab (ADD-INS panel)
 - Silent startup (no popup when auto-started)
+- Version number shown in the summary dialog title bar
 
 ## Installation
 1. Clone this repository or download the files
@@ -34,7 +37,8 @@ A **Time Tracker** button is added to the **UTILITIES** tab in the Design worksp
 1. Go to the **UTILITIES** tab in the Design workspace.
 2. Look for the **Time Tracker** button (in or next to the ADD-INS panel).
 3. Click it.
-4. A clean, formatted summary dialog appears showing:
+4. A clean, formatted summary dialog appears. The **title bar** shows the version number (e.g. `Fusion Time Tracker  v1.2.0`).
+   The dialog shows:
    - Document name and stable key
    - Design Active / Idle time
    - Manufacture Active / Idle time
@@ -62,7 +66,7 @@ The **Time Tracker** button appears on the **UTILITIES** tab in the Design works
 ![Time Tracker toolbar button](images/toolbar_button.jpg)
 
 ### Summary Dialog
-The dialog shows a clean, sectioned breakdown of Design vs Manufacture time, idle time, session count, and last update.
+The dialog shows a clean, sectioned breakdown of Design vs Manufacture time, idle time, session count, and last update. The window title includes the version number.
 
 ![Time Tracker summary dialog](images/summary_dialog.jpg)
 
@@ -72,3 +76,4 @@ The dialog shows a clean, sectioned breakdown of Design vs Manufacture time, idl
 - Always save the document for time data to sync to the cloud and other workstations.
 - After updating the code, re-run **Git To Fusion** with the same repo URL to refresh the add-in.
 - The add-in starts silently with no popup.
+- Current version is displayed in the summary dialog title bar.
